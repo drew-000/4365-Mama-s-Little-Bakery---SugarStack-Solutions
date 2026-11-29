@@ -1,0 +1,25 @@
+-- ============================================================
+-- REQUIREMENT 9: Sales By Product Category
+-- Owner: Carlos Vargas
+-- ============================================================
+
+SELECT CONCAT(YEAR(CURDATE() - INTERVAL 1 QUARTER), ' Q',
+QUARTER(CURDATE() - INTERVAL 1 QUARTER)) AS REPORT_PERIOD, -- e.g. 2026 Q3
+pc.CATERGORY_NAME AS CATEGORY_NAME,
+COALESCE(SUM(s.LINE_TOTAL), 0.00) AS TOTAL_SALES -- no sales -> 0
+FROM PRODUCT_CATEGORY pc
+LEFT JOIN PRODUCT p -- keep every category
+ON p.PRODUCT_CATEGORY_ID = pc.PRODUCT_CATEGORY_ID
+LEFT JOIN (
+-- last quarter's sales lines
+SELECT ol.PRODUCT_ID,
+ol.QUANTITY * ol.UNIT_PRICE AS LINE_TOTAL
+FROM ORDER_LINE ol
+JOIN CUSTOMER_ORDER co ON co.ORDER_ID = ol.ORDER_ID
+WHERE QUARTER(co.ORDER_TIME) = QUARTER(CURDATE() - INTERVAL 1 QUARTER)
+AND YEAR(co.ORDER_TIME) = YEAR(CURDATE() - INTERVAL 1 QUARTER)
+AND co.ORDER_STATUS <> 'Cancelled'
+) s
+ON s.PRODUCT_ID = p.PRODUCT_ID
+GROUP BY pc.PRODUCT_CATEGORY_ID, pc.CATERGORY_NAME -- one row per category
+ORDER BY TOTAL_SALES DESC, CATEGORY_NAME; -- highest first
